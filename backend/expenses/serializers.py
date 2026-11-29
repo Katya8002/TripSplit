@@ -5,7 +5,8 @@ from rest_framework import serializers
 
 from trips.models import TripMember
 
-from .models import Expense, ExpenseShare
+from .models import Expense, ExpenseShare, Settlement
+from .services import calculate_balances
 
 
 class ExpenseShareSerializer(serializers.ModelSerializer):
@@ -88,3 +89,84 @@ class ExpenseSerializer(serializers.ModelSerializer):
             )
 
         return expense
+
+class SettlementSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Settlement
+        fields = [
+            "id",
+            "trip",
+            "from_member",
+            "to_member",
+            "amount",
+            "created_at",
+        ]
+
+        read_only_fields = ["id", "trip", "created_at"]
+
+    def validate(self, attrs):
+        trip = self.context["trip"]
+        sender = attrs["from_member"]
+        receiver = attrs["to_member"]
+
+        if sender.trip_id != trip.id:
+            raise serializers.ValidationError(
+                "Sender must belong to this trip."
+            )
+
+        if receiver.trip_id != trip.id:
+            raise serializers.ValidationError(
+                "Receiver must belong to this trip."
+            )
+
+        if sender == receiver:
+            raise serializers.ValidationError(
+                "Cannot send money to yourself."
+            )
+
+        if sender.user_id != self.context["request"].user.id:
+            raise serializers.ValidationError(
+                "You can only settle your own debts."
+            )
+
+        if attrs["amount"] <= 0:
+            raise serializers.ValidationError(
+                "Amount must be positive."
+            )
+
+        balances = calculate_balances(trip)
+
+        sender_balance = Decimal("0.00")
+        receiver_balance = Decimal("0.00")
+
+        for member in balances:
+            if member["member"] == sender.id:
+                sender_balance = member["balance"]
+
+            if member["member"] == receiver.id:
+                receiver_balance = member["balance"]
+
+        if sender_balance >= 0:
+            raise serializers.ValidationError(
+                "Sender has no debt."
+            )
+
+        if receiver_balance <= 0:
+            raise serializers.ValidationError(
+                "Receiver has no outstanding credit."
+            )
+
+        max_amount = min(-sender_balance, receiver_balance)
+
+        if attrs["amount"] > max_amount:
+            raise serializers.ValidationError(
+                "Amount exceeds the outstanding debt."
+            )
+            
+        return attrs
+
+    def create(self, validated_data):
+        return Settlement.objects.create(
+            trip=self.context["trip"],
+            **validated_data,
+        )

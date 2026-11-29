@@ -7,7 +7,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from trips.models import Trip, TripMember
 
-from .models import Expense
+from .models import Expense, Settlement
 
 
 @pytest.fixture
@@ -169,3 +169,217 @@ def test_outsider_access(trip_data, django_user_model):
 
     assert response.status_code == 404
     assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_get_balances(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "300.00",
+        "paid_by": members[0].id,
+        "participants": [member.id for member in members],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+
+    balances = response.data["balances"]
+    transfers = response.data["transfers"]
+
+    result = {
+        item["member"]: item["balance"]
+        for item in balances
+    }
+
+    assert result[members[0].id] == Decimal("200.00")
+    assert result[members[1].id] == Decimal("-100.00")
+    assert result[members[2].id] == Decimal("-100.00")
+    assert len(transfers) == 2
+
+@pytest.mark.django_db
+def test_empty_balances(trip_data):
+    client, _, members = trip_data
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+    assert response.data["transfers"] == []
+
+    for member in response.data["balances"]:
+        assert member["balance"] == Decimal("0.00")
+
+@pytest.mark.django_db
+def test_balances_unauthenticated(trip_data):
+    _, _, members = trip_data
+
+    client = APIClient()
+    trip_id = members[0].trip_id
+
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_balances_outsider(trip_data, django_user_model):
+    _, _, members = trip_data
+
+    user = django_user_model.objects.create_user(
+        username="outsider",
+    )
+
+    client = APIClient()
+    token = AccessToken.for_user(user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 404
+
+@pytest.fixture
+def settlement_api_data(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Hotel",
+        "amount": "300.00",
+        "paid_by": members[0].id,
+        "participants": [member.id for member in members],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    token = AccessToken.for_user(members[1].user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    trip_id = members[0].trip_id
+    url = f"/api/trips/{trip_id}/settlements/"
+
+    return client, url, members
+@pytest.mark.django_db
+def test_create_settlement_api(settlement_api_data):
+    client, url, members = settlement_api_data
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 201
+    assert Settlement.objects.count() == 1
+
+    settlement = Settlement.objects.get()
+
+    assert settlement.amount == Decimal("100.00")
+    assert settlement.from_member == members[1]
+    assert settlement.to_member == members[0]
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+
+    result = {
+        item["member"]: item["balance"]
+        for item in response.data["balances"]
+    }
+
+    assert result[members[0].id] == Decimal("100.00")
+    assert result[members[1].id] == Decimal("0.00")
+    assert result[members[2].id] == Decimal("-100.00")
+@pytest.mark.django_db
+@pytest.mark.parametrize("amount", [
+    "0.00",
+    "-50.00",
+    "150.00",
+])
+def test_invalid_settlement_api_amount(
+    settlement_api_data, amount
+):
+    client, url, members = settlement_api_data
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": amount,
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Settlement.objects.count() == 0
+@pytest.mark.django_db
+def test_settle_another_members_debt(settlement_api_data):
+    client, url, members = settlement_api_data
+
+    response = client.post(url, {
+        "from_member": members[2].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Settlement.objects.count() == 0
+@pytest.mark.django_db
+def test_settlement_unauthenticated(settlement_api_data):
+    _, url, members = settlement_api_data
+
+    client = APIClient()
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 401
+    assert Settlement.objects.count() == 0
+@pytest.mark.django_db
+def test_settlement_outsider(
+    settlement_api_data, django_user_model
+):
+    client, url, members = settlement_api_data
+
+    user = django_user_model.objects.create_user(
+        username="outsider",
+    )
+
+    token = AccessToken.for_user(user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 404
+    
+@pytest.mark.django_db
+def test_duplicate_settlement(settlement_api_data):
+    client, url, members = settlement_api_data
+
+    data = {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }
+
+    first_response = client.post(
+        url, data, format="json"
+    )
+
+    assert first_response.status_code == 201
+
+    second_response = client.post(
+        url, data, format="json"
+    )
+
+    assert second_response.status_code == 400
+    assert Settlement.objects.count() == 1
