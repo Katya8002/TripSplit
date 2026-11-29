@@ -7,6 +7,8 @@ const EMPTY = {
   title: "",
   category: "other",
   address: "",
+  latitude: "",
+  longitude: "",
   link: "",
   price: "",
   duration_minutes: "",
@@ -27,8 +29,9 @@ export default function IdeaForm({ tripId, onCreated }) {
     setSaving(true);
     setError("");
     const payload = { ...form };
-    if (payload.price === "") delete payload.price;
-    if (payload.duration_minutes === "") delete payload.duration_minutes;
+    ["price", "duration_minutes", "latitude", "longitude"].forEach((key) => {
+      if (payload[key] === "") delete payload[key];
+    });
     try {
       const idea = await createIdea(tripId, payload);
       onCreated(idea);
@@ -61,6 +64,26 @@ export default function IdeaForm({ tripId, onCreated }) {
         name="address"
         placeholder="Адреса"
         value={form.address}
+        onChange={handleChange}
+      />
+      <input
+        name="latitude"
+        type="number"
+        step="0.000001"
+        min="-90"
+        max="90"
+        placeholder="Широта"
+        value={form.latitude}
+        onChange={handleChange}
+      />
+      <input
+        name="longitude"
+        type="number"
+        step="0.000001"
+        min="-180"
+        max="180"
+        placeholder="Довгота"
+        value={form.longitude}
         onChange={handleChange}
       />
       <input
