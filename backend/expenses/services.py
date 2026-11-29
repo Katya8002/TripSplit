@@ -1,7 +1,7 @@
 from decimal import Decimal
 from functools import cache
 
-from .models import Expense, ExpenseShare
+from .models import Expense, ExpenseShare, Settlement
 
 
 def calculate_balances(trip):
@@ -28,7 +28,13 @@ def calculate_balances(trip):
 
     for member in balances.values():
         member["balance"] = member["paid"] - member["share"]
+    
+    settlements = Settlement.objects.filter(trip=trip)
 
+    for settlement in settlements:
+        balances[settlement.from_member_id]["balance"] += settlement.amount
+        balances[settlement.to_member_id]["balance"] -= settlement.amount
+        
     return list(balances.values())
 
 def calculate_transfers(balances):
