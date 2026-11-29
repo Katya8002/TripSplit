@@ -169,3 +169,47 @@ def test_outsider_access(trip_data, django_user_model):
 
     assert response.status_code == 404
     assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_get_balances(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "300.00",
+        "paid_by": members[0].id,
+        "participants": [member.id for member in members],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+
+    balances = response.data["balances"]
+    transfers = response.data["transfers"]
+
+    result = {
+        item["member"]: item["balance"]
+        for item in balances
+    }
+
+    assert result[members[0].id] == Decimal("200.00")
+    assert result[members[1].id] == Decimal("-100.00")
+    assert result[members[2].id] == Decimal("-100.00")
+    assert len(transfers) == 2
+
+@pytest.mark.django_db
+def test_empty_balances(trip_data):
+    client, _, members = trip_data
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+    assert response.data["transfers"] == []
+
+    for member in response.data["balances"]:
+        assert member["balance"] == Decimal("0.00")
