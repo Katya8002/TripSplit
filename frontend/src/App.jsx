@@ -6,7 +6,7 @@ import ProtectedRoute from "./features/auth/ProtectedRoute";
 import RegisterPage from "./features/auth/RegisterPage";
 import JoinPage from "./features/trips/JoinPage";
 import SchedulePage from "./features/trips/SchedulePage";
-import TabPlaceholder from "./features/trips/TabPlaceholder";
+import ExpensesRoute from "./features/expenses/ExpensesRoute";
 import TripPage from "./features/trips/TripPage";
 import TripsPage from "./features/trips/TripsPage";
 import IdeasRoute from "./features/ideas/IdeasRoute";
@@ -24,7 +24,7 @@ export default function App() {
               <Route index element={<Navigate to="ideas" replace />} />
               <Route path="ideas" element={<IdeasRoute />} />
               <Route path="schedule" element={<SchedulePage />} />
-              <Route path="expenses" element={<TabPlaceholder title="Витрати" />} />
+              <Route path="expenses" element={<ExpensesRoute />} />
             </Route>
             <Route path="/join/:code" element={<JoinPage />} />
           </Route>
