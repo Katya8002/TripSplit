@@ -7,7 +7,7 @@ import { fetchIdeas, reactToIdea } from "./ideasApi";
 
 const NO_FILTERS = { category: "", priceMin: "", priceMax: "" };
 
-export default function IdeasTab({ tripId }) {
+export default function IdeasTab({ tripId, isOrganizer }) {
   const [ideas, setIdeas] = useState([]);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [loading, setLoading] = useState(true);
@@ -90,7 +90,13 @@ export default function IdeasTab({ tripId }) {
 
       <ul>
         {ideas.map((idea) => (
-          <IdeaCard key={idea.id} idea={idea} onReact={handleReact} />
+          <IdeaCard
+            key={idea.id}
+            idea={idea}
+            tripId={tripId}
+            isOrganizer={isOrganizer}
+            onReact={handleReact}
+          />
         ))}
       </ul>
     </div>

@@ -1,3 +1,4 @@
+import AddToSchedule from "./AddToSchedule";
 import { CATEGORY_LABELS } from "./categories";
 
 const STATUS_LABELS = {
@@ -6,7 +7,7 @@ const STATUS_LABELS = {
   rejected: "Відхилено",
 };
 
-export default function IdeaCard({ idea, onReact }) {
+export default function IdeaCard({ idea, tripId, isOrganizer, onReact }) {
   const liked = idea.my_reaction === 1;
   const disliked = idea.my_reaction === -1;
 
@@ -43,6 +44,9 @@ export default function IdeaCard({ idea, onReact }) {
       >
         👎 {idea.dislikes_count}
       </button>
+      {isOrganizer && idea.status === "approved" && (
+        <AddToSchedule tripId={tripId} idea={idea} />
+      )}
     </li>
   );
 }
