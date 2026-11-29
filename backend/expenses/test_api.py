@@ -7,7 +7,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from trips.models import Trip, TripMember
 
-from .models import Expense
+from .models import Expense, Settlement
 
 
 @pytest.fixture
@@ -242,3 +242,56 @@ def test_balances_outsider(trip_data, django_user_model):
     response = client.get(f"/api/trips/{trip_id}/balances/")
 
     assert response.status_code == 404
+
+@pytest.fixture
+def settlement_api_data(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Hotel",
+        "amount": "300.00",
+        "paid_by": members[0].id,
+        "participants": [member.id for member in members],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    token = AccessToken.for_user(members[1].user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    trip_id = members[0].trip_id
+    url = f"/api/trips/{trip_id}/settlements/"
+
+    return client, url, members
+@pytest.mark.django_db
+def test_create_settlement_api(settlement_api_data):
+    client, url, members = settlement_api_data
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 201
+    assert Settlement.objects.count() == 1
+
+    settlement = Settlement.objects.get()
+
+    assert settlement.amount == Decimal("100.00")
+    assert settlement.from_member == members[1]
+    assert settlement.to_member == members[0]
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+
+    result = {
+        item["member"]: item["balance"]
+        for item in response.data["balances"]
+    }
+
+    assert result[members[0].id] == Decimal("100.00")
+    assert result[members[1].id] == Decimal("0.00")
+    assert result[members[2].id] == Decimal("-100.00")
