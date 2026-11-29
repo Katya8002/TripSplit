@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from trips.models import TripMember
 
-from .models import Expense, ExpenseShare
+from .models import Expense, ExpenseShare, Settlement
 
 
 class ExpenseShareSerializer(serializers.ModelSerializer):
@@ -88,3 +88,55 @@ class ExpenseSerializer(serializers.ModelSerializer):
             )
 
         return expense
+
+class SettlementSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Settlement
+        fields = [
+            "id",
+            "trip",
+            "from_member",
+            "to_member",
+            "amount",
+            "created_at",
+        ]
+
+        read_only_fields = ["id", "trip", "created_at"]
+
+    def validate(self, attrs):
+        trip = self.context["trip"]
+        sender = attrs["from_member"]
+        receiver = attrs["to_member"]
+
+        if sender.trip_id != trip.id:
+            raise serializers.ValidationError(
+                "Sender must belong to this trip."
+            )
+
+        if receiver.trip_id != trip.id:
+            raise serializers.ValidationError(
+                "Receiver must belong to this trip."
+            )
+
+        if sender == receiver:
+            raise serializers.ValidationError(
+                "Cannot send money to yourself."
+            )
+
+        if sender.user_id != self.context["request"].user.id:
+            raise serializers.ValidationError(
+                "You can only settle your own debts."
+            )
+
+        if attrs["amount"] <= 0:
+            raise serializers.ValidationError(
+                "Amount must be positive."
+            )
+
+        return attrs
+
+    def create(self, validated_data):
+        return Settlement.objects.create(
+            trip=self.context["trip"],
+            **validated_data,
+        )
