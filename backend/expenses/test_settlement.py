@@ -6,7 +6,8 @@ from django.db import IntegrityError, transaction
 
 from trips.models import Trip, TripMember
 
-from .models import Settlement
+from .models import Expense, ExpenseShare, Settlement
+from .services import calculate_balances, calculate_transfers
 
 
 @pytest.fixture
@@ -79,3 +80,50 @@ def test_settlement_to_self(settlement_data):
             to_member=member1,
             amount=Decimal("100.00"),
         )
+@pytest.fixture
+def expense_with_debt(settlement_data):
+    trip, member1, member2 = settlement_data
+
+    expense = Expense.objects.create(
+        trip=trip,
+        title="Hotel",
+        amount=Decimal("400.00"),
+        paid_by=member1,
+    )
+
+    for member in [member1, member2]:
+        ExpenseShare.objects.create(
+            expense=expense,
+            member=member,
+            amount=Decimal("200.00"),
+        )
+
+    return trip, member1, member2
+
+@pytest.mark.django_db
+def test_partial_settlement(expense_with_debt):
+    trip, member1, member2 = expense_with_debt
+
+    Settlement.objects.create(
+        trip=trip,
+        from_member=member2,
+        to_member=member1,
+        amount=Decimal("100.00"),
+    )
+
+    balances = calculate_balances(trip)
+
+    result = {
+        item["member"]: item["balance"]
+        for item in balances
+    }
+
+    assert result[member1.id] == Decimal("100.00")
+    assert result[member2.id] == Decimal("-100.00")
+
+    transfers = calculate_transfers(balances)
+
+    assert len(transfers) == 1
+    assert transfers[0]["amount"] == Decimal("100.00")
+    assert transfers[0]["from_member"] == member2.id
+    assert transfers[0]["to_member"] == member1.id
