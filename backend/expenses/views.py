@@ -1,12 +1,15 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from trips.models import Trip
 
 from .models import Expense
 from .serializers import ExpenseSerializer
+from .services import calculate_balances, calculate_transfers
 
 
 class ExpenseListCreateView(generics.ListCreateAPIView):
@@ -30,3 +33,22 @@ class ExpenseListCreateView(generics.ListCreateAPIView):
         context = super().get_serializer_context()
         context["trip"] = self.get_trip()
         return context
+
+class ExpenseBalanceView(APIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, trip_id):
+        trip = get_object_or_404(
+            Trip,
+            id=trip_id,
+            members__user=request.user,
+        )
+
+        balances = calculate_balances(trip)
+        transfers = calculate_transfers(balances)
+
+        return Response({
+            "balances": balances,
+            "transfers": transfers,
+        })
