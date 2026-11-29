@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import api from "../../api/client";
+import WeatherWidget from "../schedule/WeatherWidget";
 
 const EMPTY_FORM = { title: "", location: "", start: "", end: "" };
 
@@ -130,6 +131,7 @@ export default function SchedulePage() {
               <li key={item.id}>
                 {formatTime(item.start)}–{formatTime(item.end)} {item.title}
                 {item.location && ` (${item.location})`}
+                <WeatherWidget tripId={id} itemId={item.id} />
                 {isOrganizer && (
                   <button type="button" onClick={() => handleDelete(item.id)}>
                     Видалити
