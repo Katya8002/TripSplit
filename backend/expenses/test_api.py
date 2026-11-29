@@ -295,3 +295,22 @@ def test_create_settlement_api(settlement_api_data):
     assert result[members[0].id] == Decimal("100.00")
     assert result[members[1].id] == Decimal("0.00")
     assert result[members[2].id] == Decimal("-100.00")
+@pytest.mark.django_db
+@pytest.mark.parametrize("amount", [
+    "0.00",
+    "-50.00",
+    "150.00",
+])
+def test_invalid_settlement_api_amount(
+    settlement_api_data, amount
+):
+    client, url, members = settlement_api_data
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": amount,
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Settlement.objects.count() == 0
