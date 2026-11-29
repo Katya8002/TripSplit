@@ -6,6 +6,7 @@ from rest_framework import serializers
 from trips.models import TripMember
 
 from .models import Expense, ExpenseShare, Settlement
+from .services import calculate_balances
 
 
 class ExpenseShareSerializer(serializers.ModelSerializer):
@@ -133,6 +134,35 @@ class SettlementSerializer(serializers.ModelSerializer):
                 "Amount must be positive."
             )
 
+        balances = calculate_balances(trip)
+
+        sender_balance = Decimal("0.00")
+        receiver_balance = Decimal("0.00")
+
+        for member in balances:
+            if member["member"] == sender.id:
+                sender_balance = member["balance"]
+
+            if member["member"] == receiver.id:
+                receiver_balance = member["balance"]
+
+        if sender_balance >= 0:
+            raise serializers.ValidationError(
+                "Sender has no debt."
+            )
+
+        if receiver_balance <= 0:
+            raise serializers.ValidationError(
+                "Receiver has no outstanding credit."
+            )
+
+        max_amount = min(-sender_balance, receiver_balance)
+
+        if attrs["amount"] > max_amount:
+            raise serializers.ValidationError(
+                "Amount exceeds the outstanding debt."
+            )
+            
         return attrs
 
     def create(self, validated_data):
