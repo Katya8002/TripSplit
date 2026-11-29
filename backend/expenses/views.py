@@ -1,5 +1,6 @@
+from django.db import transaction
 from django.shortcuts import get_object_or_404
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,7 +9,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from trips.models import Trip
 
 from .models import Expense
-from .serializers import ExpenseSerializer
+from .serializers import ExpenseSerializer, SettlementSerializer
 from .services import calculate_balances, calculate_transfers
 
 
@@ -52,3 +53,30 @@ class ExpenseBalanceView(APIView):
             "balances": balances,
             "transfers": transfers,
         })
+class SettlementCreateView(APIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, trip_id):
+        trip = get_object_or_404(
+            Trip.objects.select_for_update(),
+            id=trip_id,
+            members__user=request.user,
+        )
+
+        serializer = SettlementSerializer(
+            data=request.data,
+            context={
+                "trip": trip,
+                "request": request,
+            },
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED,
+        )

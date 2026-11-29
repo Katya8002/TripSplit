@@ -1,6 +1,10 @@
 from django.urls import path
 
-from .views import ExpenseBalanceView, ExpenseListCreateView
+from .views import (
+    ExpenseBalanceView,
+    ExpenseListCreateView,
+    SettlementCreateView,
+)
 
 urlpatterns = [
     path(
@@ -12,5 +16,10 @@ urlpatterns = [
         "trips/<int:trip_id>/balances/",
         ExpenseBalanceView.as_view(),
         name="expense-balances",
+    ),
+    path(
+        "trips/<int:trip_id>/settlements/",
+        SettlementCreateView.as_view(),
+        name="settlement-create",
     ),
 ]
