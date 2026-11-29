@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CATEGORY_LABELS } from "./categories";
 import IdeaCard from "./IdeaCard";
 import IdeaForm from "./IdeaForm";
+import IdeasMap from "./IdeasMap";
 import { fetchIdeas, reactToIdea } from "./ideasApi";
 
 const NO_FILTERS = { category: "", priceMin: "", priceMax: "" };
@@ -12,6 +13,7 @@ export default function IdeasTab({ tripId, isOrganizer }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     let ignore = false;
@@ -82,7 +84,11 @@ export default function IdeasTab({ tripId, isOrganizer }) {
         <button onClick={() => setFilters(NO_FILTERS)}>Скинути</button>
       </div>
 
-      <IdeaForm tripId={tripId} onCreated={handleCreated} />
+      <IdeasMap
+        ideas={ideas}
+        onPick={(lat, lng) => setPicked({ lat, lng })}
+      />
+      <IdeaForm tripId={tripId} onCreated={handleCreated} picked={picked} />
 
       {loading && <p>Завантаження...</p>}
       {error && <p>{error}</p>}

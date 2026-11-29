@@ -15,10 +15,20 @@ const EMPTY = {
   note: "",
 };
 
-export default function IdeaForm({ tripId, onCreated }) {
+export default function IdeaForm({ tripId, onCreated, picked }) {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [lastPicked, setLastPicked] = useState(null);
+
+  if (picked && picked !== lastPicked) {
+    setLastPicked(picked);
+    setForm((prev) => ({
+      ...prev,
+      latitude: picked.lat.toFixed(6),
+      longitude: picked.lng.toFixed(6),
+    }));
+  }
 
   function handleChange(event) {
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
