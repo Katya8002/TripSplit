@@ -127,3 +127,21 @@ def test_partial_settlement(expense_with_debt):
     assert transfers[0]["amount"] == Decimal("100.00")
     assert transfers[0]["from_member"] == member2.id
     assert transfers[0]["to_member"] == member1.id
+
+@pytest.mark.django_db
+def test_full_settlement(expense_with_debt):
+    trip, member1, member2 = expense_with_debt
+
+    Settlement.objects.create(
+        trip=trip,
+        from_member=member2,
+        to_member=member1,
+        amount=Decimal("200.00"),
+    )
+
+    balances = calculate_balances(trip)
+
+    for member in balances:
+        assert member["balance"] == Decimal("0.00")
+
+    assert calculate_transfers(balances) == []
