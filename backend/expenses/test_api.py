@@ -314,3 +314,50 @@ def test_invalid_settlement_api_amount(
 
     assert response.status_code == 400
     assert Settlement.objects.count() == 0
+@pytest.mark.django_db
+def test_settle_another_members_debt(settlement_api_data):
+    client, url, members = settlement_api_data
+
+    response = client.post(url, {
+        "from_member": members[2].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Settlement.objects.count() == 0
+@pytest.mark.django_db
+def test_settlement_unauthenticated(settlement_api_data):
+    _, url, members = settlement_api_data
+
+    client = APIClient()
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 401
+    assert Settlement.objects.count() == 0
+@pytest.mark.django_db
+def test_settlement_outsider(
+    settlement_api_data, django_user_model
+):
+    client, url, members = settlement_api_data
+
+    user = django_user_model.objects.create_user(
+        username="outsider",
+    )
+
+    token = AccessToken.for_user(user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    response = client.post(url, {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }, format="json")
+
+    assert response.status_code == 404
+    assert Settlement.objects.count() == 0
