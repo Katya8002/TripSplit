@@ -213,3 +213,32 @@ def test_empty_balances(trip_data):
 
     for member in response.data["balances"]:
         assert member["balance"] == Decimal("0.00")
+
+@pytest.mark.django_db
+def test_balances_unauthenticated(trip_data):
+    _, _, members = trip_data
+
+    client = APIClient()
+    trip_id = members[0].trip_id
+
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_balances_outsider(trip_data, django_user_model):
+    _, _, members = trip_data
+
+    user = django_user_model.objects.create_user(
+        username="outsider",
+    )
+
+    client = APIClient()
+    token = AccessToken.for_user(user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 404
