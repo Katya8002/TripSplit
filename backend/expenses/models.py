@@ -56,3 +56,47 @@ class ExpenseShare(models.Model):
 
     def __str__(self):
         return f"{self.member}: {self.amount}"
+
+class Settlement(models.Model):
+    trip = models.ForeignKey(
+        Trip,
+        on_delete=models.CASCADE,
+        related_name="settlements",
+    )
+
+    from_member = models.ForeignKey(
+        TripMember,
+        on_delete=models.RESTRICT,
+        related_name="sent_settlements",
+    )
+
+    to_member = models.ForeignKey(
+        TripMember,
+        on_delete=models.RESTRICT,
+        related_name="received_settlements",
+    )
+
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0),
+                name="positive_settlement_amount",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(
+                    from_member=models.F("to_member")
+                ),
+                name="different_settlement_members",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.from_member} -> {self.to_member}: {self.amount}"
