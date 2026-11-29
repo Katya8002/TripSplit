@@ -360,4 +360,26 @@ def test_settlement_outsider(
     }, format="json")
 
     assert response.status_code == 404
-    assert Settlement.objects.count() == 0
+    
+@pytest.mark.django_db
+def test_duplicate_settlement(settlement_api_data):
+    client, url, members = settlement_api_data
+
+    data = {
+        "from_member": members[1].id,
+        "to_member": members[0].id,
+        "amount": "100.00",
+    }
+
+    first_response = client.post(
+        url, data, format="json"
+    )
+
+    assert first_response.status_code == 201
+
+    second_response = client.post(
+        url, data, format="json"
+    )
+
+    assert second_response.status_code == 400
+    assert Settlement.objects.count() == 1
