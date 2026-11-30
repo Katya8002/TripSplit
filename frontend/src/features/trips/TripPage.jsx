@@ -12,6 +12,7 @@ export default function TripPage() {
   const [me, setMe] = useState(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [settingsError, setSettingsError] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -49,6 +50,18 @@ export default function TripPage() {
     setCopied(true);
   }
 
+  async function toggleReminders(event) {
+    setSettingsError("");
+    try {
+      const res = await api.patch(`/trips/${id}/`, {
+        reminders_enabled: event.target.checked,
+      });
+      setTrip(res.data);
+    } catch {
+      setSettingsError("Не вдалося змінити налаштування");
+    }
+  }
+
   if (error) {
     return (
       <div>
@@ -74,6 +87,20 @@ export default function TripPage() {
         {copied ? "Посилання скопійоване" : "Скопіювати посилання-запрошення"}
       </button>
 
+      {isOrganizer && (
+        <div>
+          <label>
+            <input
+              type="checkbox"
+              checked={trip.reminders_enabled}
+              onChange={toggleReminders}
+            />{" "}
+            Нагадувати учасникам на пошту про події найближчих 24 годин
+          </label>
+          {settingsError && <p>{settingsError}</p>}
+        </div>
+      )}
+
       <h2>Учасники</h2>
       <ul>
         {members.map((m) => (
@@ -89,8 +116,9 @@ export default function TripPage() {
         ))}
       </ul>
 
-        <nav>
-        <NavLink to="ideas">Ідеї</NavLink> <NavLink to="polls">Голосування</NavLink>{" "}
+      <nav>
+        <NavLink to="ideas">Ідеї</NavLink>{" "}
+        <NavLink to="polls">Голосування</NavLink>{" "}
         <NavLink to="schedule">Розклад</NavLink>{" "}
         <NavLink to="expenses">Витрати</NavLink>
       </nav>
