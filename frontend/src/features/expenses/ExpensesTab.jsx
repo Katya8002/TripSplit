@@ -4,6 +4,7 @@ import ExpenseForm from "./ExpenseForm";
 import ExpenseList from "./ExpenseList";
 import BalanceList from "./BalanceList";
 import TransferList from "./TransferList";
+import "./expenses.css";
 
 import {
   fetchExpenses,
@@ -86,7 +87,7 @@ export default function ExpensesTab({ tripId }) {
     } catch {
       setSettlementError(
         "Не вдалося підтвердити погашення. Перевірте оновлені баланси."
-   );
+      );
       setVersion((prev) => prev + 1);
     } finally {
       setSettling(false);
@@ -98,10 +99,11 @@ export default function ExpensesTab({ tripId }) {
   );
 
   if (loading) return <p>Завантаження...</p>;
+
   if (error) {
     return (
       <div>
-        <p>{error}</p>
+        <p className="expense-error">{error}</p>
 
         <button
           type="button"
@@ -127,20 +129,16 @@ export default function ExpensesTab({ tripId }) {
         onCreated={handleCreated}
       />
 
-      <hr />
-
       <ExpenseList
         expenses={expenses}
         members={members}
       />
 
-      <hr />
-
       <BalanceList balances={balances} />
 
-      <hr />
-
-      {settlementError && <p>{settlementError}</p>}
+      {settlementError && (
+        <p className="expense-error">{settlementError}</p>
+      )}
 
       <TransferList
         transfers={transfers}
