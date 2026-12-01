@@ -67,3 +67,47 @@
 .balance-zero {
   color: var(--muted);
 }
+.transfer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.transfer-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.transfer-names {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.transfer-arrow {
+  color: var(--primary);
+  margin: 0 10px;
+}
+
+.transfer-amount {
+  color: var(--primary);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.transfer-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.transfer-card button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
