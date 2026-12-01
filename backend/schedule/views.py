@@ -1,10 +1,13 @@
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 
 from trips.models import Trip, TripMember
 
+from .calendar_export import build_calendar
 from .serializers import ScheduleItemSerializer
 
 
@@ -37,3 +40,20 @@ class ScheduleItemViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(trip=self.get_trip())
+
+    @action(detail=False, methods=["get"], url_path="export")
+    def export_calendar(self, request, trip_id=None):
+        trip = self.get_trip()
+
+        calendar = build_calendar(trip)
+
+        response = HttpResponse(
+            calendar,
+            content_type="text/calendar; charset=utf-8",
+        )
+
+        response["Content-Disposition"] = (
+            f'attachment; filename="trip-{trip.id}.ics"'
+        )
+
+        return response
