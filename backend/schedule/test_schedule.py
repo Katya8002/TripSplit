@@ -90,3 +90,141 @@ def test_participant_cannot_delete(anna, ivan, trip):
     item_id = make_client(anna).post(url(trip), DATA, format="json").data["id"]
     response = make_client(ivan).delete(f"{url(trip)}{item_id}/")
     assert response.status_code == 403
+
+@pytest.mark.parametrize("start, end", [
+    ("2026-12-01T11:00:00Z", "2026-12-01T13:00:00Z"),
+    ("2026-12-01T10:30:00Z", "2026-12-01T11:00:00Z"),
+    ("2026-12-01T09:00:00Z", "2026-12-01T13:00:00Z"),
+    ("2026-12-01T10:00:00Z", "2026-12-01T12:00:00Z"),
+])
+def test_schedule_overlap(anna, trip, start, end):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Lunch",
+        "start": start,
+        "end": end,
+    }
+
+    response = client.post(url(trip), data, format="json")
+
+    assert response.status_code == 400
+    assert "start" in response.data
+    assert ScheduleItem.objects.filter(trip=trip).count() == 1
+
+@pytest.mark.parametrize("start, end", [
+    ("2026-12-01T08:00:00Z", "2026-12-01T10:00:00Z"),
+    ("2026-12-01T12:00:00Z", "2026-12-01T14:00:00Z"),
+    ("2026-12-02T10:00:00Z", "2026-12-02T12:00:00Z"),
+])
+def test_schedule_without_overlap(anna, trip, start, end):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Walk",
+        "start": start,
+        "end": end,
+    }
+
+    response = client.post(url(trip), data, format="json")
+
+    assert response.status_code == 201
+    assert ScheduleItem.objects.filter(trip=trip).count() == 2
+
+def test_update_schedule_without_overlap(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    item_id = response.data["id"]
+
+    response = client.patch(
+        f"{url(trip)}{item_id}/",
+        {"title": "New museum"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["title"] == "New museum"
+
+
+def test_update_schedule_with_overlap(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Lunch",
+        "start": "2026-12-01T13:00:00Z",
+        "end": "2026-12-01T14:00:00Z",
+    }
+
+    response = client.post(url(trip), data, format="json")
+    assert response.status_code == 201
+
+    item_id = response.data["id"]
+
+    response = client.patch(
+        f"{url(trip)}{item_id}/",
+        {"start": "2026-12-01T11:00:00Z"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "start" in response.data
+
+    item = ScheduleItem.objects.get(id=item_id)
+
+    assert item.start.hour == 13
+
+def test_same_time_in_different_trips(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    another_trip = Trip.objects.create(
+        title="Vienna",
+        start_date="2026-12-01",
+        end_date="2026-12-03",
+    )
+
+    TripMember.objects.create(
+        trip=another_trip,
+        user=anna,
+        role=TripMember.Role.ORGANIZER,
+    )
+
+    response = client.post(
+        url(another_trip),
+        DATA,
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert ScheduleItem.objects.filter(trip=trip).count() == 1
+    assert ScheduleItem.objects.filter(trip=another_trip).count() == 1
+
+def test_zero_duration_event(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Meeting point",
+        "start": "2026-12-01T11:00:00Z",
+        "end": "2026-12-01T11:00:00Z",
+    }
+
+    response = client.post(url(trip), data, format="json")
+
+    assert response.status_code == 201
