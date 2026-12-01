@@ -383,3 +383,224 @@ def test_duplicate_settlement(settlement_api_data):
 
     assert second_response.status_code == 400
     assert Settlement.objects.count() == 1
+
+@pytest.mark.django_db
+def test_create_custom_expense(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Hotel",
+        "amount": "1000.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "500.00",
+            },
+            {
+                "member": members[1].id,
+                "amount": "300.00",
+            },
+            {
+                "member": members[2].id,
+                "amount": "200.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    expense = Expense.objects.get()
+
+    assert expense.shares.count() == 3
+
+    assert expense.shares.get(
+        member=members[0]
+    ).amount == Decimal("500.00")
+
+    assert expense.shares.get(
+        member=members[1]
+    ).amount == Decimal("300.00")
+
+    assert expense.shares.get(
+        member=members[2]
+    ).amount == Decimal("200.00")
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("amount", [
+    "50.00",
+    "150.00",
+    "-10.00",
+    "100.001",
+])
+def test_invalid_custom_share_amount(trip_data, amount):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": amount,
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_duplicate_custom_share_members(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "50.00",
+            },
+            {
+                "member": members[0].id,
+                "amount": "50.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_custom_share_member_from_another_trip(trip_data):
+    client, url, members = trip_data
+
+    another_trip = Trip.objects.create(
+        title="Paris",
+        start_date=date(2027, 2, 1),
+        end_date=date(2027, 2, 5),
+    )
+
+    another_member = TripMember.objects.create(
+        trip=another_trip,
+        user=members[1].user,
+    )
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": another_member.id,
+                "amount": "100.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_missing_split_method(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_both_split_methods(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "participants": [members[0].id],
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "100.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_empty_custom_shares(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_custom_expense_balances(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Hotel",
+        "amount": "1000.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "500.00",
+            },
+            {
+                "member": members[1].id,
+                "amount": "300.00",
+            },
+            {
+                "member": members[2].id,
+                "amount": "200.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+
+    balances = {
+        item["member"]: item["balance"]
+        for item in response.data["balances"]
+    }
+
+    assert balances[members[0].id] == Decimal("500.00")
+    assert balances[members[1].id] == Decimal("-300.00")
+    assert balances[members[2].id] == Decimal("-200.00")
+
+    transfers = response.data["transfers"]
+
+    assert len(transfers) == 2
+
+    result = {
+        (item["from_member"], item["to_member"]): item["amount"]
+        for item in transfers
+    }
+
+    assert result[members[1].id, members[0].id] == Decimal("300.00")
+    assert result[members[2].id, members[0].id] == Decimal("200.00")
