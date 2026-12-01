@@ -17,6 +17,16 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const totalCents = Math.round(Number(amount) * 100);
+
+  const assignedCents = participants.reduce(
+    (sum, id) =>
+      sum + Math.round(Number(customAmounts[id] || 0) * 100),
+    0
+  );
+
+  const remainingCents = totalCents - assignedCents;
+
   function toggleParticipant(id) {
     if (participants.includes(id)) {
       setParticipants(participants.filter((member) => member !== id));
@@ -60,12 +70,7 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
         return;
       }
 
-      const total = customShares.reduce(
-        (sum, share) => sum + Math.round(Number(share.amount) * 100),
-        0
-      );
-
-      if (total !== Math.round(Number(amount) * 100)) {
+      if (remainingCents !== 0) {
         setError("Сума часток повинна дорівнювати сумі витрати");
         return;
       }
@@ -189,6 +194,41 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
           </div>
         ))}
       </fieldset>
+
+      {splitMethod === "custom" && (
+        <div className="split-summary">
+          <p>
+            Розподілено: {(assignedCents / 100).toFixed(2)}
+          </p>
+
+          {remainingCents > 0 && (
+            <p>
+              Залишилось розподілити:
+              {" "}{(remainingCents / 100).toFixed(2)}
+            </p>
+          )}
+
+          {remainingCents < 0 && (
+            <p className="expense-error">
+              Перевищення суми:
+              {" "}{(-remainingCents / 100).toFixed(2)}
+            </p>
+          )}
+
+          {remainingCents === 0 &&
+            totalCents > 0 &&
+            participants.length > 0 &&
+            participants.every((id) =>
+              customAmounts[id] !== undefined &&
+              customAmounts[id] !== "" &&
+              Number(customAmounts[id]) >= 0
+            ) && (
+              <p className="balance-positive">
+                Суму розподілено правильно
+              </p>
+            )}
+        </div>
+      )}
 
       {error && <p className="expense-error">{error}</p>}
 
