@@ -17,3 +17,18 @@ export function fetchMembers(tripId) {
     .get(`/trips/${tripId}/members/`)
     .then(({ data }) => data);
 }
+export function fetchBalances(tripId) {
+  return api
+    .get(`/trips/${tripId}/balances/`)
+    .then(({ data }) => data);
+}
+export function createSettlement(tripId, payload) {
+  return api
+    .post(`/trips/${tripId}/settlements/`, payload)
+    .then(({ data }) => data);
+}
+export function fetchCurrentUser() {
+  return api
+    .get("/auth/me/")
+    .then(({ data }) => data);
+}
