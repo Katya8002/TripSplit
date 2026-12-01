@@ -7,9 +7,13 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [paidBy, setPaidBy] = useState("");
+  const [splitMethod, setSplitMethod] = useState("equal");
+  const [customAmounts, setCustomAmounts] = useState({});
+
   const [participants, setParticipants] = useState(
     members.map((member) => member.id)
   );
+
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -21,6 +25,13 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
     }
   }
 
+  function updateCustomAmount(id, value) {
+    setCustomAmounts((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -30,19 +41,47 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
       return;
     }
 
+    const payload = {
+      title: title.trim(),
+      amount: amount,
+      paid_by: Number(paidBy),
+    };
+
+    if (splitMethod === "equal") {
+      payload.participants = participants;
+    } else {
+      const customShares = participants.map((id) => ({
+        member: id,
+        amount: customAmounts[id] ?? "",
+      }));
+
+      if (customShares.some((share) => share.amount === "")) {
+        setError("Вкажіть суму для кожного учасника");
+        return;
+      }
+
+      const total = customShares.reduce(
+        (sum, share) => sum + Math.round(Number(share.amount) * 100),
+        0
+      );
+
+      if (total !== Math.round(Number(amount) * 100)) {
+        setError("Сума часток повинна дорівнювати сумі витрати");
+        return;
+      }
+
+      payload.custom_shares = customShares;
+    }
+
     setLoading(true);
 
     try {
-      const expense = await createExpense(tripId, {
-        title: title.trim(),
-        amount: amount,
-        paid_by: Number(paidBy),
-        participants: participants,
-      });
+      const expense = await createExpense(tripId, payload);
 
       onCreated(expense);
       setTitle("");
       setAmount("");
+      setCustomAmounts({});
     } catch {
       setError("Не вдалося додати витрату. Перевірте дані.");
     } finally {
@@ -102,6 +141,19 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
         </label>
       </div>
 
+      <div>
+        <label>
+          Спосіб розподілу
+          <select
+            value={splitMethod}
+            onChange={(e) => setSplitMethod(e.target.value)}
+          >
+            <option value="equal">Розділити порівну</option>
+            <option value="custom">Вказати власні суми</option>
+          </select>
+        </label>
+      </div>
+
       <fieldset>
         <legend>Між ким розподілити витрату</legend>
 
@@ -115,6 +167,25 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
               />
               {member.username}
             </label>
+
+            {splitMethod === "custom" &&
+              participants.includes(member.id) && (
+                <label>
+                  Частка учасника {member.username}
+                  <input
+                    type="number"
+                    value={customAmounts[member.id] ?? ""}
+                    onChange={(e) =>
+                      updateCustomAmount(member.id, e.target.value)
+                    }
+                    min="0"
+                    max="99999999.99"
+                    step="0.01"
+                    placeholder="0.00"
+                    required
+                  />
+                </label>
+              )}
           </div>
         ))}
       </fieldset>
