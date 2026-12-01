@@ -2,13 +2,23 @@ import { useEffect, useState } from "react";
 
 import ExpenseForm from "./ExpenseForm";
 import ExpenseList from "./ExpenseList";
-import { fetchExpenses, fetchMembers } from "./expensesApi";
+import BalanceList from "./BalanceList";
+import TransferList from "./TransferList";
+
+import {
+  fetchExpenses,
+  fetchMembers,
+  fetchBalances,
+} from "./expensesApi";
 
 export default function ExpensesTab({ tripId }) {
   const [expenses, setExpenses] = useState([]);
   const [members, setMembers] = useState([]);
+  const [balances, setBalances] = useState([]);
+  const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -16,11 +26,15 @@ export default function ExpensesTab({ tripId }) {
     Promise.all([
       fetchExpenses(tripId),
       fetchMembers(tripId),
+      fetchBalances(tripId),
     ])
-      .then(([expensesData, membersData]) => {
+      .then(([expensesData, membersData, balancesData]) => {
         if (!ignore) {
           setExpenses(expensesData);
           setMembers(membersData);
+          setBalances(balancesData.balances);
+          setTransfers(balancesData.transfers);
+          setError("");
         }
       })
       .catch(() => {
@@ -37,10 +51,11 @@ export default function ExpensesTab({ tripId }) {
     return () => {
       ignore = true;
     };
-  }, [tripId]);
+  }, [tripId, version]);
 
   function handleCreated(expense) {
     setExpenses((prev) => [expense, ...prev]);
+    setVersion((prev) => prev + 1);
   }
 
   if (loading) return <p>Завантаження...</p>;
@@ -60,6 +75,17 @@ export default function ExpensesTab({ tripId }) {
 
       <ExpenseList
         expenses={expenses}
+        members={members}
+      />
+
+      <hr />
+
+      <BalanceList balances={balances} />
+
+      <hr />
+
+      <TransferList
+        transfers={transfers}
         members={members}
       />
     </div>
