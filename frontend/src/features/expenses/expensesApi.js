@@ -22,3 +22,13 @@ export function fetchBalances(tripId) {
     .get(`/trips/${tripId}/balances/`)
     .then(({ data }) => data);
 }
+export function createSettlement(tripId, payload) {
+  return api
+    .post(`/trips/${tripId}/settlements/`, payload)
+    .then(({ data }) => data);
+}
+export function fetchCurrentUser() {
+  return api
+    .get("/auth/me/")
+    .then(({ data }) => data);
+}
