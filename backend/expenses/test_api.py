@@ -503,3 +503,52 @@ def test_custom_share_member_from_another_trip(trip_data):
 
     assert response.status_code == 400
     assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_missing_split_method(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_both_split_methods(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "participants": [members[0].id],
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "100.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_empty_custom_shares(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
