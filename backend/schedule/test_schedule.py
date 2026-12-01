@@ -184,3 +184,47 @@ def test_update_schedule_with_overlap(anna, trip):
     item = ScheduleItem.objects.get(id=item_id)
 
     assert item.start.hour == 13
+
+def test_same_time_in_different_trips(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    another_trip = Trip.objects.create(
+        title="Vienna",
+        start_date="2026-12-01",
+        end_date="2026-12-03",
+    )
+
+    TripMember.objects.create(
+        trip=another_trip,
+        user=anna,
+        role=TripMember.Role.ORGANIZER,
+    )
+
+    response = client.post(
+        url(another_trip),
+        DATA,
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert ScheduleItem.objects.filter(trip=trip).count() == 1
+    assert ScheduleItem.objects.filter(trip=another_trip).count() == 1
+
+def test_zero_duration_event(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Meeting point",
+        "start": "2026-12-01T11:00:00Z",
+        "end": "2026-12-01T11:00:00Z",
+    }
+
+    response = client.post(url(trip), data, format="json")
+
+    assert response.status_code == 201
