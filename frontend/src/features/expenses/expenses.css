@@ -266,3 +266,8 @@
 .expense-form fieldset input[type="number"] {
   background: var(--card);
 }
+.expense-form input:not([type="checkbox"]),
+.expense-form select {
+  flex: 0 0 auto;
+  min-height: 42px;
+}
