@@ -450,3 +450,56 @@ def test_invalid_custom_share_amount(trip_data, amount):
 
     assert response.status_code == 400
     assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_duplicate_custom_share_members(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "50.00",
+            },
+            {
+                "member": members[0].id,
+                "amount": "50.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_custom_share_member_from_another_trip(trip_data):
+    client, url, members = trip_data
+
+    another_trip = Trip.objects.create(
+        title="Paris",
+        start_date=date(2027, 2, 1),
+        end_date=date(2027, 2, 5),
+    )
+
+    another_member = TripMember.objects.create(
+        trip=another_trip,
+        user=members[1].user,
+    )
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": another_member.id,
+                "amount": "100.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
