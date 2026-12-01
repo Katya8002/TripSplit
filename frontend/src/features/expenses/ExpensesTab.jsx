@@ -84,7 +84,10 @@ export default function ExpensesTab({ tripId }) {
 
       setVersion((prev) => prev + 1);
     } catch {
-      setSettlementError("Не вдалося погасити борг");
+      setSettlementError(
+        "Не вдалося підтвердити погашення. Перевірте оновлені баланси."
+   );
+      setVersion((prev) => prev + 1);
     } finally {
       setSettling(false);
     }
@@ -95,7 +98,24 @@ export default function ExpensesTab({ tripId }) {
   );
 
   if (loading) return <p>Завантаження...</p>;
-  if (error) return <p>{error}</p>;
+  if (error) {
+    return (
+      <div>
+        <p>{error}</p>
+
+        <button
+          type="button"
+          onClick={() => {
+            setError("");
+            setLoading(true);
+            setVersion((prev) => prev + 1);
+          }}
+        >
+          Спробувати ще раз
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div>
