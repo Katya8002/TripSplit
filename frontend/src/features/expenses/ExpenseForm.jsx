@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { createExpense } from "./expensesApi";
+import "./expenses.css";
 
 export default function ExpenseForm({ tripId, members, onCreated }) {
   const [title, setTitle] = useState("");
@@ -50,7 +51,7 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="expense-form" onSubmit={handleSubmit}>
       <h3>Додати витрату</h3>
 
       <div>
@@ -118,7 +119,7 @@ export default function ExpenseForm({ tripId, members, onCreated }) {
         ))}
       </fieldset>
 
-      {error && <p>{error}</p>}
+      {error && <p className="expense-error">{error}</p>}
 
       <button type="submit" disabled={loading}>
         {loading ? "Збереження..." : "Додати витрату"}

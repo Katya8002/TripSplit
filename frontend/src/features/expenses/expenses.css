@@ -1,0 +1,245 @@
+.expenses-section {
+  margin: 24px 0;
+}
+
+.balance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+
+.balance-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.balance-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.balance-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.balance-header h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.balance-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  color: var(--muted);
+}
+
+.balance-total {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 16px;
+  font-weight: 800;
+}
+
+.balance-positive {
+  color: #16834b;
+}
+
+.balance-negative {
+  color: #c04b55;
+}
+
+.balance-zero {
+  color: var(--muted);
+}
+.transfer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.transfer-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.transfer-names {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.transfer-arrow {
+  color: var(--primary);
+  margin: 0 10px;
+}
+
+.transfer-amount {
+  color: var(--primary);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.transfer-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.transfer-card button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.expense-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.expense-form h3 {
+  margin: 0;
+}
+
+.expense-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.expense-form input,
+.expense-form select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.expense-form fieldset {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.expense-form fieldset label {
+  flex-direction: row;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.expense-form input[type="checkbox"] {
+  width: auto;
+}
+
+.expense-form button {
+  align-self: flex-start;
+}
+
+.expense-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.expense-error {
+  color: #c04b55;
+  font-weight: 700;
+}
+
+.expense-summary {
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: white;
+  box-shadow: var(--shadow);
+}
+
+.expense-summary h2 {
+  margin: 8px 0;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.expense-summary p {
+  margin: 0;
+}
+
+.expense-summary span {
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+
+.expense-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.expense-card {
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.expense-card-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.expense-card-header h4 {
+  margin: 0;
+}
+
+.expense-card-header strong {
+  color: var(--primary);
+  font-size: 1.2rem;
+}
+
+.expense-payer {
+  color: var(--muted);
+}
+
+.expense-shares {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.expense-share {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
