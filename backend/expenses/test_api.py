@@ -383,3 +383,45 @@ def test_duplicate_settlement(settlement_api_data):
 
     assert second_response.status_code == 400
     assert Settlement.objects.count() == 1
+
+@pytest.mark.django_db
+def test_create_custom_expense(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Hotel",
+        "amount": "1000.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "500.00",
+            },
+            {
+                "member": members[1].id,
+                "amount": "300.00",
+            },
+            {
+                "member": members[2].id,
+                "amount": "200.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    expense = Expense.objects.get()
+
+    assert expense.shares.count() == 3
+
+    assert expense.shares.get(
+        member=members[0]
+    ).amount == Decimal("500.00")
+
+    assert expense.shares.get(
+        member=members[1]
+    ).amount == Decimal("300.00")
+
+    assert expense.shares.get(
+        member=members[2]
+    ).amount == Decimal("200.00")
