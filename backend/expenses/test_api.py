@@ -552,3 +552,55 @@ def test_empty_custom_shares(trip_data):
 
     assert response.status_code == 400
     assert Expense.objects.count() == 0
+
+@pytest.mark.django_db
+def test_custom_expense_balances(trip_data):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Hotel",
+        "amount": "1000.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": "500.00",
+            },
+            {
+                "member": members[1].id,
+                "amount": "300.00",
+            },
+            {
+                "member": members[2].id,
+                "amount": "200.00",
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 201
+
+    trip_id = members[0].trip_id
+    response = client.get(f"/api/trips/{trip_id}/balances/")
+
+    assert response.status_code == 200
+
+    balances = {
+        item["member"]: item["balance"]
+        for item in response.data["balances"]
+    }
+
+    assert balances[members[0].id] == Decimal("500.00")
+    assert balances[members[1].id] == Decimal("-300.00")
+    assert balances[members[2].id] == Decimal("-200.00")
+
+    transfers = response.data["transfers"]
+
+    assert len(transfers) == 2
+
+    result = {
+        (item["from_member"], item["to_member"]): item["amount"]
+        for item in transfers
+    }
+
+    assert result[members[1].id, members[0].id] == Decimal("300.00")
+    assert result[members[2].id, members[0].id] == Decimal("200.00")
