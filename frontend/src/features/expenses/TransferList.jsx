@@ -1,4 +1,10 @@
-export default function TransferList({ transfers, members }) {
+export default function TransferList({
+  transfers,
+  members,
+  currentMemberId,
+  onSettle,
+  disabled,
+}) {
   function getMemberName(id) {
     const member = members.find((m) => m.id === id);
     return member ? member.username : "Невідомий учасник";
@@ -20,9 +26,19 @@ export default function TransferList({ transfers, members }) {
             {getMemberName(transfer.to_member)}
           </p>
 
-          <p>
-            Сума: {Number(transfer.amount).toFixed(2)}
-          </p>
+          <p>Сума: {Number(transfer.amount).toFixed(2)}</p>
+
+          {transfer.from_member === currentMemberId ? (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onSettle(transfer)}
+            >
+              Позначити як сплачено
+            </button>
+          ) : (
+            <p>Очікує погашення</p>
+          )}
         </div>
       ))}
     </section>

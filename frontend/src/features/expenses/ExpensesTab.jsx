@@ -9,6 +9,8 @@ import {
   fetchExpenses,
   fetchMembers,
   fetchBalances,
+  fetchCurrentUser,
+  createSettlement,
 } from "./expensesApi";
 
 export default function ExpensesTab({ tripId }) {
@@ -16,9 +18,13 @@ export default function ExpensesTab({ tripId }) {
   const [members, setMembers] = useState([]);
   const [balances, setBalances] = useState([]);
   const [transfers, setTransfers] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const [loadedVersion, setLoadedVersion] = useState(-1);
+  const [settling, setSettling] = useState(false);
+  const [settlementError, setSettlementError] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -27,13 +33,16 @@ export default function ExpensesTab({ tripId }) {
       fetchExpenses(tripId),
       fetchMembers(tripId),
       fetchBalances(tripId),
+      fetchCurrentUser(),
     ])
-      .then(([expensesData, membersData, balancesData]) => {
+      .then(([expensesData, membersData, balancesData, userData]) => {
         if (!ignore) {
           setExpenses(expensesData);
           setMembers(membersData);
           setBalances(balancesData.balances);
           setTransfers(balancesData.transfers);
+          setCurrentUser(userData);
+          setLoadedVersion(version);
           setError("");
         }
       })
@@ -57,6 +66,33 @@ export default function ExpensesTab({ tripId }) {
     setExpenses((prev) => [expense, ...prev]);
     setVersion((prev) => prev + 1);
   }
+
+  async function handleSettlement(transfer) {
+    if (!window.confirm("Підтвердити погашення боргу?")) {
+      return;
+    }
+
+    setSettling(true);
+    setSettlementError("");
+
+    try {
+      await createSettlement(tripId, {
+        from_member: transfer.from_member,
+        to_member: transfer.to_member,
+        amount: Number(transfer.amount).toFixed(2),
+      });
+
+      setVersion((prev) => prev + 1);
+    } catch {
+      setSettlementError("Не вдалося погасити борг");
+    } finally {
+      setSettling(false);
+    }
+  }
+
+  const currentMember = members.find(
+    (member) => member.user === currentUser?.id
+  );
 
   if (loading) return <p>Завантаження...</p>;
   if (error) return <p>{error}</p>;
@@ -84,9 +120,14 @@ export default function ExpensesTab({ tripId }) {
 
       <hr />
 
+      {settlementError && <p>{settlementError}</p>}
+
       <TransferList
         transfers={transfers}
         members={members}
+        currentMemberId={currentMember?.id}
+        onSettle={handleSettlement}
+        disabled={settling || loadedVersion !== version}
       />
     </div>
   );
