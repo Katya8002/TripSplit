@@ -15,6 +15,17 @@ class ExpenseShareSerializer(serializers.ModelSerializer):
         fields = ["id", "member", "amount"]
 
 
+class CustomShareSerializer(serializers.Serializer):
+    member = serializers.PrimaryKeyRelatedField(
+        queryset=TripMember.objects.all(),
+    )
+    amount = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+    )
+
+
 class ExpenseSerializer(serializers.ModelSerializer):
     shares = ExpenseShareSerializer(many=True, read_only=True)
 
@@ -22,6 +33,14 @@ class ExpenseSerializer(serializers.ModelSerializer):
         queryset=TripMember.objects.all(),
         many=True,
         write_only=True,
+        allow_empty=False,
+        required=False,
+    )
+
+    custom_shares = CustomShareSerializer(
+        many=True,
+        write_only=True,
+        required=False,
         allow_empty=False,
     )
 
@@ -34,6 +53,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "amount",
             "paid_by",
             "participants",
+            "custom_shares",
             "shares",
             "created_at",
         ]
@@ -41,12 +61,37 @@ class ExpenseSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         trip = self.context["trip"]
-        participants = attrs["participants"]
+        participants = attrs.get("participants")
+        custom_shares = attrs.get("custom_shares")
 
         if attrs["paid_by"].trip_id != trip.id:
             raise serializers.ValidationError(
                 "Payer must be a member of this trip."
             )
+
+        if participants is None and custom_shares is None:
+            raise serializers.ValidationError(
+                "Select a split method."
+            )
+
+        if participants is not None and custom_shares is not None:
+            raise serializers.ValidationError(
+                "Use only one split method."
+            )
+
+        if custom_shares is not None:
+            participants = [
+                share["member"] for share in custom_shares
+            ]
+
+            total = sum(
+                share["amount"] for share in custom_shares
+            )
+
+            if total != attrs["amount"]:
+                raise serializers.ValidationError(
+                    "Shares must equal the expense amount."
+                )
 
         for member in participants:
             if member.trip_id != trip.id:
@@ -63,12 +108,23 @@ class ExpenseSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        participants = validated_data.pop("participants")
+        participants = validated_data.pop("participants", None)
+        custom_shares = validated_data.pop("custom_shares", None)
 
         expense = Expense.objects.create(
             trip=self.context["trip"],
             **validated_data,
         )
+
+        if custom_shares is not None:
+            for share in custom_shares:
+                ExpenseShare.objects.create(
+                    expense=expense,
+                    member=share["member"],
+                    amount=share["amount"],
+                )
+
+            return expense
 
         cents = int(expense.amount * 100)
 
@@ -89,6 +145,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             )
 
         return expense
+
 
 class SettlementSerializer(serializers.ModelSerializer):
     class Meta:
@@ -162,7 +219,7 @@ class SettlementSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "Amount exceeds the outstanding debt."
             )
-            
+
         return attrs
 
     def create(self, validated_data):
