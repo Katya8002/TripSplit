@@ -136,3 +136,51 @@ def test_schedule_without_overlap(anna, trip, start, end):
 
     assert response.status_code == 201
     assert ScheduleItem.objects.filter(trip=trip).count() == 2
+
+def test_update_schedule_without_overlap(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    item_id = response.data["id"]
+
+    response = client.patch(
+        f"{url(trip)}{item_id}/",
+        {"title": "New museum"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["title"] == "New museum"
+
+
+def test_update_schedule_with_overlap(anna, trip):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Lunch",
+        "start": "2026-12-01T13:00:00Z",
+        "end": "2026-12-01T14:00:00Z",
+    }
+
+    response = client.post(url(trip), data, format="json")
+    assert response.status_code == 201
+
+    item_id = response.data["id"]
+
+    response = client.patch(
+        f"{url(trip)}{item_id}/",
+        {"start": "2026-12-01T11:00:00Z"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "start" in response.data
+
+    item = ScheduleItem.objects.get(id=item_id)
+
+    assert item.start.hour == 13
