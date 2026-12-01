@@ -425,3 +425,28 @@ def test_create_custom_expense(trip_data):
     assert expense.shares.get(
         member=members[2]
     ).amount == Decimal("200.00")
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("amount", [
+    "50.00",
+    "150.00",
+    "-10.00",
+    "100.001",
+])
+def test_invalid_custom_share_amount(trip_data, amount):
+    client, url, members = trip_data
+
+    response = client.post(url, {
+        "title": "Dinner",
+        "amount": "100.00",
+        "paid_by": members[0].id,
+        "custom_shares": [
+            {
+                "member": members[0].id,
+                "amount": amount,
+            },
+        ],
+    }, format="json")
+
+    assert response.status_code == 400
+    assert Expense.objects.count() == 0
