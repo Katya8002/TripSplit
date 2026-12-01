@@ -90,3 +90,27 @@ def test_participant_cannot_delete(anna, ivan, trip):
     item_id = make_client(anna).post(url(trip), DATA, format="json").data["id"]
     response = make_client(ivan).delete(f"{url(trip)}{item_id}/")
     assert response.status_code == 403
+
+@pytest.mark.parametrize("start, end", [
+    ("2026-12-01T11:00:00Z", "2026-12-01T13:00:00Z"),
+    ("2026-12-01T10:30:00Z", "2026-12-01T11:00:00Z"),
+    ("2026-12-01T09:00:00Z", "2026-12-01T13:00:00Z"),
+    ("2026-12-01T10:00:00Z", "2026-12-01T12:00:00Z"),
+])
+def test_schedule_overlap(anna, trip, start, end):
+    client = make_client(anna)
+
+    response = client.post(url(trip), DATA, format="json")
+    assert response.status_code == 201
+
+    data = {
+        "title": "Lunch",
+        "start": start,
+        "end": end,
+    }
+
+    response = client.post(url(trip), data, format="json")
+
+    assert response.status_code == 400
+    assert "start" in response.data
+    assert ScheduleItem.objects.filter(trip=trip).count() == 1
