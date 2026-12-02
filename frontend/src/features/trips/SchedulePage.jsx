@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 
 import api from "../../api/client";
 import WeatherWidget from "../schedule/WeatherWidget";
+import CalendarExportButton from "../schedule/CalendarExportButton";
 
 const EMPTY_FORM = { title: "", location: "", start: "", end: "" };
 
@@ -91,8 +92,8 @@ export default function SchedulePage() {
   return (
     <section>
       <h2>Розклад</h2>
+      <CalendarExportButton key={id} tripId={id} />
       {error && <p>{error}</p>}
-
       {isOrganizer && (
         <form onSubmit={handleSubmit}>
           <input

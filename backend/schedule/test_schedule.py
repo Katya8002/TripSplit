@@ -227,4 +227,40 @@ def test_zero_duration_event(anna, trip):
 
     response = client.post(url(trip), data, format="json")
 
+    assert response.status_code == 400
+    assert "end" in response.data
+
+@pytest.mark.parametrize("end, expected_status", [
+    ("2026-12-01T10:00:00Z", 400),
+    ("2026-12-01T10:19:00Z", 400),
+    ("2026-12-01T10:20:00Z", 201),
+    ("2026-12-01T11:00:00Z", 201),
+])
+def test_minimum_event_duration(anna, trip, end, expected_status):
+    data = {
+        **DATA,
+        "end": end,
+    }
+
+    response = make_client(anna).post(
+        url(trip), data, format="json"
+    )
+
+    assert response.status_code == expected_status
+
+
+def test_update_event_minimum_duration(anna, trip):
+    client = make_client(anna)
+    response = client.post(url(trip), DATA, format="json")
     assert response.status_code == 201
+
+    item_id = response.data["id"]
+
+    response = client.patch(
+        f"{url(trip)}{item_id}/",
+        {"end": "2026-12-01T10:10:00Z"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "end" in response.data
