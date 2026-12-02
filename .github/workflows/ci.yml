@@ -12,7 +12,7 @@ jobs:
       run:
         working-directory: backend
     env:
-      SECRET_KEY: ci-test-key
+      SECRET_KEY: ci-test-only-key-not-for-production-2027
       DEBUG: "True"
     steps:
       - uses: actions/checkout@v4

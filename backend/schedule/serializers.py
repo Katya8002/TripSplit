@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db.models import F
 from rest_framework import serializers
 
@@ -17,6 +19,11 @@ class ScheduleItemSerializer(serializers.ModelSerializer):
         if start and end and end < start:
             raise serializers.ValidationError(
                 {"end": "Час завершення не може бути раніше за час початку"}
+            )
+
+        if start and end and end - start < timedelta(minutes=20):
+            raise serializers.ValidationError(
+                {"end": "Мінімальна тривалість події — 20 хвилин"}
             )
 
         idea = data.get("idea")
