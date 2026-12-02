@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { createIdea } from "./ideasApi";
 import { CATEGORY_LABELS } from "./categories";
+import { createIdea } from "./ideasApi";
 
 const EMPTY = {
   title: "",
@@ -27,6 +27,8 @@ export default function IdeaForm({ tripId, onCreated, picked }) {
       ...prev,
       latitude: picked.lat.toFixed(6),
       longitude: picked.lng.toFixed(6),
+      title: picked.title || prev.title,
+      address: picked.address || prev.address,
     }));
   }
 
@@ -36,10 +38,14 @@ export default function IdeaForm({ tripId, onCreated, picked }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!form.latitude || !form.longitude) {
+      setError("Оберіть місце на карті");
+      return;
+    }
     setSaving(true);
     setError("");
     const payload = { ...form };
-    ["price", "duration_minutes", "latitude", "longitude"].forEach((key) => {
+    ["price", "duration_minutes"].forEach((key) => {
       if (payload[key] === "") delete payload[key];
     });
     try {
@@ -53,12 +59,14 @@ export default function IdeaForm({ tripId, onCreated, picked }) {
     }
   }
 
+  const hasPlace = Boolean(form.latitude && form.longitude);
+
   return (
     <form onSubmit={handleSubmit}>
       <h2>Нова ідея</h2>
       <input
         name="title"
-        placeholder="Назва"
+        placeholder="Назва *"
         value={form.title}
         onChange={handleChange}
         required
@@ -74,26 +82,6 @@ export default function IdeaForm({ tripId, onCreated, picked }) {
         name="address"
         placeholder="Адреса"
         value={form.address}
-        onChange={handleChange}
-      />
-      <input
-        name="latitude"
-        type="number"
-        step="0.000001"
-        min="-90"
-        max="90"
-        placeholder="Широта"
-        value={form.latitude}
-        onChange={handleChange}
-      />
-      <input
-        name="longitude"
-        type="number"
-        step="0.000001"
-        min="-180"
-        max="180"
-        placeholder="Довгота"
-        value={form.longitude}
         onChange={handleChange}
       />
       <input
@@ -126,6 +114,13 @@ export default function IdeaForm({ tripId, onCreated, picked }) {
         value={form.note}
         onChange={handleChange}
       />
+      <p>
+        Місце на карті <span style={{ color: "#d32f2f" }}>*</span>:{" "}
+        {hasPlace ? "обрано" : "не обрано"}
+      </p>
+      <p>
+        <span style={{ color: "#d32f2f" }}>*</span> обов'язкові поля
+      </p>
       <button type="submit" disabled={saving}>
         {saving ? "Збереження..." : "Додати"}
       </button>
