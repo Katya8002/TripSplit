@@ -41,6 +41,7 @@ export default function IdeasTab({ tripId, isOrganizer }) {
 
   function handleCreated(idea) {
     setIdeas((prev) => [idea, ...prev]);
+    setPicked(null);
   }
 
   async function handleReact(ideaId, value) {
@@ -84,10 +85,7 @@ export default function IdeasTab({ tripId, isOrganizer }) {
         <button onClick={() => setFilters(NO_FILTERS)}>Скинути</button>
       </div>
 
-      <IdeasMap
-        ideas={ideas}
-        onPick={(lat, lng) => setPicked({ lat, lng })}
-      />
+      <IdeasMap ideas={ideas} picked={picked} onPick={setPicked} />
       <IdeaForm tripId={tripId} onCreated={handleCreated} picked={picked} />
 
       {loading && <p>Завантаження...</p>}
