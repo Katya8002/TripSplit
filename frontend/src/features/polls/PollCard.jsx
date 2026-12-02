@@ -8,7 +8,7 @@ export default function PollCard({ tripId, poll, isOrganizer, onUpdated }) {
 
   const closed = poll.status === "closed";
   const expired = new Date(poll.deadline) <= new Date();
-  const canVote = !closed && !expired && poll.my_vote === null;
+  const canVote = !closed && !expired;
 
   async function handleVote(optionId) {
     setError("");
@@ -40,21 +40,25 @@ export default function PollCard({ tripId, poll, isOrganizer, onUpdated }) {
         {closed ? "Закрито" : `До ${new Date(poll.deadline).toLocaleString("uk-UA")}`}
         {" · "}голосів: {poll.total_votes}
       </p>
+      {poll.my_vote !== null && canVote && <p>Ви можете змінити свій голос</p>}
       {poll.options.map((option) => {
         const percent = poll.total_votes
           ? Math.round((option.votes_count / poll.total_votes) * 100)
           : 0;
         const isWinner = closed && poll.winner === option.idea;
+        const isMine = poll.my_vote === option.id;
         return (
           <div key={option.id}>
             <p>
               {option.idea_title}
               {isWinner && " ✓"}
-              {poll.my_vote === option.id && " (ваш голос)"}
+              {isMine && " (ваш голос)"}
             </p>
             <progress value={percent} max="100" /> {option.votes_count} ({percent}%)
-            {canVote && (
-              <button onClick={() => handleVote(option.id)}>Голосувати</button>
+            {canVote && !isMine && (
+              <button onClick={() => handleVote(option.id)}>
+                {poll.my_vote === null ? "Голосувати" : "Змінити голос"}
+              </button>
             )}
             {tied.includes(option.id) && (
               <button onClick={() => handleClose(option.id)}>Обрати переможцем</button>

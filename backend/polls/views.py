@@ -71,13 +71,13 @@ class PollViewSet(viewsets.ModelViewSet):
         option = get_object_or_404(
             PollOption, pk=serializer.validated_data["option"], poll=poll
         )
-        if Vote.objects.filter(poll=poll, user=request.user).exists():
-            return Response(
-                {"detail": "Ви вже проголосували"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        Vote.objects.create(poll=poll, option=option, user=request.user)
-        return Response(self.get_serializer(poll).data, status=status.HTTP_201_CREATED)
+        _, created = Vote.objects.update_or_create(
+            poll=poll, user=request.user, defaults={"option": option}
+        )
+        return Response(
+            self.get_serializer(poll).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
     @action(detail=True, methods=["post"])
     def close(self, request, trip_id=None, pk=None):
