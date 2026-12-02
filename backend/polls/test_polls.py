@@ -103,10 +103,23 @@ def test_vote(trip, organizer, member, ideas):
     assert response.data["total_votes"] == 1
 
 
-def test_double_vote_rejected(trip, organizer, member, ideas):
+def test_change_vote(trip, organizer, member, ideas):
     poll, options = make_poll(trip, organizer, ideas)
     client = client_for(member)
     client.post(url(trip, poll, "vote/"), {"option": options[0].id}, format="json")
+    response = client.post(
+        url(trip, poll, "vote/"), {"option": options[1].id}, format="json"
+    )
+    assert response.status_code == 200
+    assert response.data["my_vote"] == options[1].id
+    assert response.data["total_votes"] == 1
+
+
+def test_change_vote_after_close_rejected(trip, organizer, member, ideas):
+    poll, options = make_poll(trip, organizer, ideas)
+    client = client_for(member)
+    client.post(url(trip, poll, "vote/"), {"option": options[0].id}, format="json")
+    client_for(organizer).post(url(trip, poll, "close/"))
     response = client.post(
         url(trip, poll, "vote/"), {"option": options[1].id}, format="json"
     )
